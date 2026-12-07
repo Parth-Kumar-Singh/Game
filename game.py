@@ -1,12 +1,12 @@
 import streamlit as st
 
 st.set_page_config(
-    page_title="LUMEN | Bright 3D Labyrinth",
+    page_title="SHADOW NINJA | Stealth Puzzle",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# Hide Streamlit default UI elements for a clean immersive experience
+# Hide Streamlit default UI elements
 hide_streamlit_style = """
     <style>
     #MainMenu {visibility: hidden;}
@@ -23,291 +23,384 @@ game_html = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LUMEN - 3D Minimalist Maze</title>
+    <title>Shadow Ninja - Stealth Puzzle</title>
     <style>
-        body { margin: 0; overflow: hidden; background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; user-select: none; }
-        #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; box-sizing: border-box; }
-        .interactive { pointer-events: auto; }
-        #start-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(241, 245, 249, 0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
-        h1 { font-size: 3.5rem; font-weight: 800; letter-spacing: -0.05em; margin-bottom: 0.2rem; color: #0ea5e9; }
-        p { color: #475569; font-size: 1.1rem; margin-bottom: 2.5rem; text-align: center; max-width: 500px; }
-        .btn { background: #0ea5e9; color: white; border: none; padding: 14px 36px; font-size: 1.1rem; font-weight: 700; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(14, 165, 233, 0.3); }
-        .btn:hover { background: #0284c7; transform: translateY(-2px); }
-        #hud { display: none; justify-content: space-between; align-items: flex-start; width: 100%; }
-        .hud-box { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.1); padding: 12px 20px; border-radius: 12px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-        #minimap { width: 140px; height: 140px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-        #player-dot { position: absolute; width: 8px; height: 8px; background: #0ea5e9; border-radius: 50%; transform: translate(-50%, -50%); top: 50%; left: 50%; }
-        #crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; background: #0f172a; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0.7; pointer-events: none; display: none; }
-        #message-overlay { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); font-size: 1.5rem; font-weight: 800; color: #0ea5e9; text-shadow: 0 2px 10px rgba(255,255,255,0.8); display: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+        #header {
+            display: flex;
+            justify-content: space-between;
+            width: 600px;
+            margin-bottom: 16px;
+            padding: 12px 20px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+        .stat { font-weight: 700; font-size: 1rem; color: #38bdf8; }
+        #game-container {
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #334155;
+        }
+        canvas {
+            display: block;
+            background-color: #1e293b;
+        }
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.92);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        p { color: #94a3b8; max-width: 420px; line-height: 1.5; margin-bottom: 24px; }
+        .btn {
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 12px 32px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover { background: #0ea5e9; transform: translateY(-2px); }
+        #controls-hint {
+            margin-top: 14px;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
     </style>
 </head>
 <body>
-    <div id="start-screen" class="interactive">
-        <h1>LUMEN</h1>
-        <p>Navigate the bright minimalist maze, avoid traps, eliminate glowing threats, and find the core endpoint to escape.</p>
-        <button class="btn" onclick="startGame()">START GAME</button>
+
+    <div id="header">
+        <div>LEVEL: <span id="level-display" class="stat">1 / 3</span></div>
+        <div>MOVES: <span id="moves-display" class="stat">0</span></div>
+        <div>STATUS: <span id="status-display" class="stat" style="color: #10b981;">HIDDEN</span></div>
     </div>
 
-    <div id="crosshair"></div>
-    <div id="message-overlay"></div>
-
-    <div id="ui">
-        <div id="hud">
-            <div class="hud-box">Monsters Left: <span id="monster-count">3</span> | Health: <span id="health">100</span></div>
-            <div id="minimap"><div id="player-dot"></div></div>
-        </div>
-        <div style="text-align: center; color: rgba(15,23,42,0.5); font-size: 0.85rem;">Controls: WASD / Arrow Keys to Move | Mouse to Look | Right-Click to Shoot</div>
-    </div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-        let scene, camera, renderer, clock;
-        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
-        let velocity = new THREE.Vector3();
-        let direction = new THREE.Vector3();
-        let prevTime = performance.now();
-        let gameActive = false;
-        let health = 100;
-        let monstersLeft = 3;
+    <div id="game-container">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
         
-        const monsters = [];
-        const bullets = [];
+        <div id="overlay">
+            <h1 id="overlay-title">SHADOW NINJA</h1>
+            <p id="overlay-desc">Infiltrate the facility undetected. Guards move every time you move. Stay out of their yellow spotlight cones and reach the green extraction terminal.</p>
+            <button class="btn" id="start-btn" onclick="startGame()">START MISSION</button>
+        </div>
+    </div>
 
-        // Maze Map Blueprint (1 = Wall, 0 = Path, T = Trap, E = Endpoint, M = Monster spawn)
-        const mapGrid = [
-            [1,1,1,1,1,1,1,1,1,1],
-            [1,0,0,0,1,0,0,0,0,1],
-            [1,0,1,0,1,0,1,1,0,1],
-            [1,0,1,0,0,0,0,1,0,1],
-            [1,0,1,1,1,1,0,1,0,1],
-            [1,0,0,0,0,1,0,0,0,1],
-            [1,1,1,0,1,1,1,1,0,1],
-            [1,0,0,0,0,0,0,1,0,1],
-            [1,0,1,1,1,1,0,0,'E',1],
-            [1,1,1,1,1,1,1,1,1,1]
+    <div id="controls-hint">Controls: <b>WASD / Arrow Keys</b> to Move | <b>Spacebar</b> to Wait 1 Turn</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const GRID_SIZE = 10;
+        const TILE_SIZE = canvas.width / GRID_SIZE;
+
+        let currentLevel = 0;
+        let moves = 0;
+        let gameActive = false;
+
+        // Player state
+        let player = { x: 1, y: 1 };
+
+        // Level Definitions (1 = Wall, 0 = Floor, E = Exit)
+        const levels = [
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,1,0,0,0,0,1],
+                    [1,0,1,0,1,0,1,1,0,1],
+                    [1,0,1,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,1],
+                    [1,1,1,0,1,0,1,0,1,1],
+                    [1,0,0,0,1,0,0,0,0,1],
+                    [1,0,1,0,0,0,1,0,'E',1],
+                    [1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                guards: [
+                    { path: [{x:5,y:1},{x:6,y:1},{x:7,y:1},{x:8,y:1},{x:7,y:1},{x:6,y:1}], step: 0, dir: 'DOWN' },
+                    { path: [{x:3,y:5},{x:4,y:5},{x:5,y:5},{x:4,y:5}], step: 0, dir: 'LEFT' }
+                ]
+            },
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,0,1,1,1,0,1],
+                    [1,0,1,0,0,0,0,1,0,1],
+                    [1,0,0,0,1,1,0,0,0,1],
+                    [1,1,1,0,1,1,0,1,1,1],
+                    [1,0,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,1,0,1],
+                    [1,0,0,0,0,0,1,'E',0,1],
+                    [1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                guards: [
+                    { path: [{x:4,y:1},{x:5,y:1},{x:6,y:1},{x:7,y:1},{x:6,y:1},{x:5,y:1}], step: 0, dir: 'DOWN' },
+                    { path: [{x:8,y:4},{x:7,y:4},{x:6,y:4},{x:7,y:4}], step: 0, dir: 'LEFT' },
+                    { path: [{x:2,y:6},{x:3,y:6},{x:4,y:6},{x:5,y:6},{x:4,y:6},{x:3,y:6}], step: 0, dir: 'UP' }
+                ]
+            },
+            {
+                map: [
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,1,0,0,0,0,0,1],
+                    [1,0,0,1,0,1,1,1,0,1],
+                    [1,0,0,0,0,0,0,1,0,1],
+                    [1,1,1,0,1,1,0,0,0,1],
+                    [1,0,0,0,1,0,0,1,0,1],
+                    [1,0,1,0,0,0,1,1,0,1],
+                    [1,0,1,1,1,0,0,0,0,1],
+                    [1,0,0,0,0,0,1,0,'E',1],
+                    [1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                guards: [
+                    { path: [{x:4,y:1},{x:5,y:1},{x:6,y:1},{x:7,y:1},{x:8,y:1},{x:7,y:1},{x:6,y:1},{x:5,y:1}], step: 0, dir: 'DOWN' },
+                    { path: [{x:3,y:3},{x:4,y:3},{x:5,y:3},{x:6,y:3},{x:5,y:3},{x:4,y:3}], step: 0, dir: 'DOWN' },
+                    { path: [{x:8,y:5},{x:8,y:6},{x:8,y:7},{x:8,y:6}], step: 0, dir: 'LEFT' },
+                    { path: [{x:1,y:8},{x:2,y:8},{x:3,y:8},{x:4,y:8},{x:3,y:8},{x:2,y:8}], step: 0, dir: 'UP' }
+                ]
+            }
         ];
 
-        function startGame() {
-            document.getElementById('start-screen').style.display = 'none';
-            document.getElementById('hud').style.display = 'flex';
-            document.getElementById('crosshair').style.display = 'block';
-            gameActive = true;
-            document.body.requestPointerLock();
+        let activeGuards = [];
+
+        function loadLevel(lvlIndex) {
+            const lvl = levels[lvlIndex];
+            player = { ...lvl.start };
+            activeGuards = lvl.guards.map(g => ({
+                path: g.path,
+                step: 0,
+                x: g.path[0].x,
+                y: g.path[0].y,
+                dir: g.dir
+            }));
+            document.getElementById('level-display').innerText = `${lvlIndex + 1} / ${levels.length}`;
+            document.getElementById('status-display').innerText = "HIDDEN";
+            document.getElementById('status-display').style.color = "#10b981";
+            draw();
         }
 
-        function init() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xf1f5f9);
-            scene.fog = new THREE.FogExp2(0xf1f5f9, 0.05);
+        function startGame() {
+            document.getElementById('overlay').style.display = 'none';
+            currentLevel = 0;
+            moves = 0;
+            document.getElementById('moves-display').innerText = moves;
+            gameActive = true;
+            loadLevel(currentLevel);
+        }
 
-            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(2, 1.6, 2);
+        function triggerGameOver(title, desc, btnText) {
+            gameActive = false;
+            document.getElementById('overlay-title').innerText = title;
+            document.getElementById('overlay-desc').innerText = desc;
+            document.getElementById('start-btn').innerText = btnText;
+            document.getElementById('overlay').style.display = 'flex';
+        }
 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.body.appendChild(renderer.domElement);
+        function getVisionTiles(guard) {
+            const map = levels[currentLevel].map;
+            let tiles = [];
+            let dx = 0, dy = 0;
+            if (guard.dir === 'UP') dy = -1;
+            if (guard.dir === 'DOWN') dy = 1;
+            if (guard.dir === 'LEFT') dx = -1;
+            if (guard.dir === 'RIGHT') dx = 1;
 
-            clock = new THREE.Clock();
-
-            // Bright Modern Lighting
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-            scene.add(ambientLight);
-
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-            dirLight.position.set(10, 20, 10);
-            scene.add(dirLight);
-
-            // Bright Floor
-            const floorGeo = new THREE.PlaneGeometry(60, 60);
-            const floorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 });
-            const floor = new THREE.Mesh(floorGeo, floorMat);
-            floor.rotation.x = -Math.PI / 2;
-            scene.add(floor);
-
-            // Build Maze Blocks
-            const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbdfed, roughness: 0.4 });
-            const boxGeo = new THREE.BoxGeometry(3, 4, 3);
-
-            for (let z = 0; z < mapGrid.length; z++) {
-                for (let x = 0; x < mapGrid[z].length; x++) {
-                    if (mapGrid[z][x] === 1) {
-                        let wall = new THREE.Mesh(boxGeo, wallMat);
-                        wall.position.set((x - 5) * 3, 2, (z - 5) * 3);
-                        scene.add(wall);
-                    } else if (mapGrid[z][x] === 'E') {
-                        // Endpoint marker
-                        let endGeo = new THREE.BoxGeometry(1.5, 0.2, 1.5);
-                        let endMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981 });
-                        let endpoint = new THREE.Mesh(endGeo, endMat);
-                        endpoint.position.set((x - 5) * 3, 0.1, (z - 5) * 3);
-                        scene.add(endpoint);
-                    }
+            // Vision extends up to 3 tiles forward unless blocked by a wall
+            for (let i = 1; i <= 3; i++) {
+                let tx = guard.x + dx * i;
+                let ty = guard.y + dy * i;
+                if (ty >= 0 && ty < GRID_SIZE && tx >= 0 && tx < GRID_SIZE) {
+                    if (map[ty][tx] === 1) break; // Wall blocks sight
+                    tiles.push({ x: tx, y: ty });
                 }
             }
+            return tiles;
+        }
 
-            // Spawn Monsters
-            const monsterGeo = new THREE.BoxGeometry(1.2, 2.5, 1.2);
-            const monsterMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, emissive: 0x7f1d1d });
-            
-            const spawnCoords = [{x: 7, z: 1}, {x: 2, z: 7}, {x: 7, z: 7}];
-            spawnCoords.forEach(coord => {
-                let monster = new THREE.Mesh(monsterGeo, monsterMat);
-                monster.position.set((coord.x - 5) * 3, 1.25, (coord.z - 5) * 3);
-                scene.add(monster);
-                monsters.push(monster);
+        function updateTurn() {
+            moves++;
+            document.getElementById('moves-display').innerText = moves;
+            const map = levels[currentLevel].map;
+
+            // Move Guards
+            activeGuards.forEach(g => {
+                let prevX = g.x;
+                let prevY = g.y;
+                g.step = (g.step + 1) % g.path.length;
+                g.x = g.path[g.step].x;
+                g.y = g.path[g.step].y;
+
+                // Update facing direction based on movement
+                if (g.x > prevX) g.dir = 'RIGHT';
+                else if (g.x < prevX) g.dir = 'LEFT';
+                else if (g.y > prevY) g.dir = 'DOWN';
+                else if (g.y < prevY) g.dir = 'UP';
             });
 
-            // Event Listeners
-            document.addEventListener('keydown', onKeyDown);
-            document.addEventListener('keyup', onKeyUp);
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('mousedown', onMouseDown);
-            document.addEventListener('contextmenu', e => e.preventDefault()); // Prevent right-click menu
-            window.addEventListener('resize', onWindowResize);
+            draw();
 
-            animate();
+            // Check Detection
+            for (let g of activeGuards) {
+                if (g.x === player.x && g.y === player.y) {
+                    document.getElementById('status-display').innerText = "SPOTTED!";
+                    document.getElementById('status-display').style.color = "#ef4444";
+                    triggerGameOver("SPOTTED!", "You collided directly with a security guard.", "RETRY MISSION");
+                    return;
+                }
+                const vision = getVisionTiles(g);
+                for (let tile of vision) {
+                    if (tile.x === player.x && tile.y === player.y) {
+                        document.getElementById('status-display').innerText = "SPOTTED!";
+                        document.getElementById('status-display').style.color = "#ef4444";
+                        triggerGameOver("ALARM TRIGGERED!", "You stepped into a guard's spotlight cone.", "RETRY MISSION");
+                        return;
+                    }
+                }
+            }
+
+            // Check Win / Next Level
+            if (map[player.y][player.x] === 'E') {
+                currentLevel++;
+                if (currentLevel < levels.length) {
+                    loadLevel(currentLevel);
+                } else {
+                    triggerGameOver("MISSION ACCOMPLISHED", `All facilities infiltrated in ${moves} total moves!`, "PLAY AGAIN");
+                }
+            }
         }
 
-        function onKeyDown(event) {
+        document.addEventListener('keydown', (e) => {
             if (!gameActive) return;
-            switch (event.code) {
-                case 'KeyW':
-                case 'ArrowUp': moveForward = true; break;
-                case 'KeyS':
-                case 'ArrowDown': moveBackward = true; break;
-                case 'KeyA':
-                case 'ArrowLeft': moveLeft = true; break;
-                case 'KeyD':
-                case 'ArrowRight': moveRight = true; break;
+            const map = levels[currentLevel].map;
+            let nx = player.x;
+            let ny = player.y;
+            let moved = false;
+
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') { ny--; moved = true; }
+            else if (e.code === 'ArrowDown' || e.code === 'KeyS') { ny++; moved = true; }
+            else if (e.code === 'ArrowLeft' || e.code === 'KeyA') { nx--; moved = true; }
+            else if (e.code === 'ArrowRight' || e.code === 'KeyD') { nx++; moved = true; }
+            else if (e.code === 'Space') { moved = true; } // Wait 1 turn
+
+            if (moved) {
+                e.preventDefault();
+                if (ny >= 0 && ny < GRID_SIZE && nx >= 0 && nx < GRID_SIZE && map[ny][nx] !== 1) {
+                    player.x = nx;
+                    player.y = ny;
+                }
+                updateTurn();
             }
-        }
+        });
 
-        function onKeyUp(event) {
-            switch (event.code) {
-                case 'KeyW':
-                case 'ArrowUp': moveForward = false; break;
-                case 'KeyS':
-                case 'ArrowDown': moveBackward = false; break;
-                case 'KeyA':
-                case 'ArrowLeft': moveLeft = false; break;
-                case 'KeyD':
-                case 'ArrowRight': moveRight = false; break;
-            }
-        }
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const map = levels[currentLevel].map;
 
-        let euler = new THREE.Euler(0, 0, 0, 'YXZ');
-        function onMouseMove(event) {
-            if (!gameActive || document.pointerLockElement !== document.body) return;
-            const movementX = event.movementX || event.mozMovementX || 0;
-            const movementY = event.movementY || event.mozMovementY || 0;
+            // Draw Grid & Walls
+            for (let y = 0; y < GRID_SIZE; y++) {
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    const px = x * TILE_SIZE;
+                    const py = y * TILE_SIZE;
 
-            euler.setFromQuaternion(camera.quaternion);
-            euler.y -= movementX * 0.002;
-            euler.x -= movementY * 0.002;
-            euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, euler.x));
-            camera.quaternion.setFromEuler(euler);
-        }
+                    if (map[y][x] === 1) {
+                        ctx.fillStyle = '#0f172a';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = '#334155';
+                        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+                    } else {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+                        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+                    }
 
-        function onMouseDown(event) {
-            if (!gameActive || event.button !== 2) return; // Right-click only
-
-            // Shoot Projectile
-            const bulletGeo = new THREE.SphereGeometry(0.15, 8, 8);
-            const bulletMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
-            const bullet = new THREE.Mesh(bulletGeo, bulletMat);
-            
-            bullet.position.copy(camera.position);
-            const vector = new THREE.Vector3();
-            camera.getWorldDirection(vector);
-            bullet.velocity = vector.multiplyScalar(30);
-            scene.add(bullet);
-            bullets.push(bullet);
-        }
-
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        function showMessage(text, color="#0ea5e9") {
-            const msg = document.getElementById('message-overlay');
-            msg.innerText = text;
-            msg.style.color = color;
-            msg.style.display = 'block';
-            setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-
-            if (gameActive) {
-                const time = performance.now();
-                const delta = (time - prevTime) / 1000;
-
-                velocity.x -= velocity.x * 10.0 * delta;
-                velocity.z -= velocity.z * 10.0 * delta;
-
-                direction.z = Number(moveForward) - Number(moveBackward);
-                direction.x = Number(moveRight) - Number(moveLeft);
-                direction.normalize();
-
-                if (moveForward || moveBackward) velocity.z -= direction.z * 35.0 * delta;
-                if (moveLeft || moveRight) velocity.x -= direction.x * 35.0 * delta;
-
-                camera.translateX(velocity.x * delta);
-                camera.translateZ(velocity.z * delta);
-
-                // Update Minimap Player Dot
-                const playerDot = document.getElementById('player-dot');
-                playerDot.style.left = (50 + (camera.position.x * 3)) + '%';
-                playerDot.style.top = (50 + (camera.position.z * 3)) + '%';
-
-                // Update Bullets
-                for (let i = bullets.length - 1; i >= 0; i--) {
-                    let b = bullets[i];
-                    b.position.addScaledVector(b.velocity, delta);
-
-                    // Check Collision with Monsters
-                    for (let j = monsters.length - 1; j >= 0; j--) {
-                        let m = monsters[j];
-                        if (b.position.distanceTo(m.position) < 1.5) {
-                            scene.remove(m);
-                            monsters.splice(j, 1);
-                            scene.remove(b);
-                            bullets.splice(i, 1);
-                            monstersLeft--;
-                            document.getElementById('monster-count').innerText = monstersLeft;
-                            if (monstersLeft === 0) {
-                                showMessage("All threats eliminated! Find the green endpoint.");
-                            }
-                            break;
-                        }
+                    // Draw Exit Portal
+                    if (map[y][x] === 'E') {
+                        ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+                        ctx.fillRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+                        ctx.strokeStyle = '#10b981';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(px + 10, py + 10, TILE_SIZE - 20, TILE_SIZE - 20);
+                        ctx.lineWidth = 1;
                     }
                 }
-
-                // Check Win Condition (Endpoint)
-                let gridX = Math.round(camera.position.x / 3 + 5);
-                let gridZ = Math.round(camera.position.z / 3 + 5);
-                if (gridZ >= 0 && gridZ < mapGrid.length && gridX >= 0 && gridX < mapGrid[0].length) {
-                    if (mapGrid[gridZ][gridX] === 'E' && monstersLeft === 0) {
-                        gameActive = false;
-                        document.exitPointerLock();
-                        showMessage("YOU ESCAPED! SUCCESS!", "#10b981");
-                        setTimeout(() => location.reload(), 4000);
-                    }
-                }
-
-                prevTime = time;
             }
 
-            renderer.render(scene, camera);
-        }
+            // Draw Guard Vision Cones
+            activeGuards.forEach(g => {
+                const vision = getVisionTiles(g);
+                vision.forEach(tile => {
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+                    ctx.fillRect(tile.x * TILE_SIZE, tile.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                });
+            });
 
-        init();
+            // Draw Guards
+            activeGuards.forEach(g => {
+                const gx = g.x * TILE_SIZE + TILE_SIZE / 2;
+                const gy = g.y * TILE_SIZE + TILE_SIZE / 2;
+
+                ctx.beginPath();
+                ctx.arc(gx, gy, TILE_SIZE * 0.32, 0, Math.PI * 2);
+                ctx.fillStyle = '#ef4444';
+                ctx.fill();
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // Draw Player (Shadow Ninja)
+            const plX = player.x * TILE_SIZE + TILE_SIZE / 2;
+            const plY = player.y * TILE_SIZE + TILE_SIZE / 2;
+
+            ctx.beginPath();
+            ctx.arc(plX, plY, TILE_SIZE * 0.32, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
     </script>
 </body>
 </html>
 """
 
-st.components.v1.html(game_html, height=750, scrolling=False)
+st.components.v1.html(game_html, height=740, scrolling=False)
